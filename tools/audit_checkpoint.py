@@ -147,8 +147,8 @@ def main() -> None:
     manifest_digest = hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
     name = f"r{chains['review_chain']['sequence']:020d}-c{chains['content_chain']['sequence']:020d}-m{chains['moderation_chain']['sequence']:020d}-{manifest_digest[:16]}.json"
     checkpoint = CHECKPOINT_DIR / name
-    checkpoint.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "
-", encoding="utf-8")
+    checkpoint.write_text(json.dumps(manifest, indent=2, sort_keys=True) + chr(10), encoding="utf-8")
+
     subprocess.run(["ots", "stamp", str(checkpoint)], check=True)
     print(f"Verified and timestamped checkpoint through review sequence {chains['review_chain']['sequence']} and moderation sequence {chains['moderation_chain']['sequence']}.")
 
