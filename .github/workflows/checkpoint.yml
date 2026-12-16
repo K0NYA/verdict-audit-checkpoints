@@ -1,0 +1,37 @@
+name: Verdict audit checkpoint
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: verdict-audit-checkpoint
+  cancel-in-progress: false
+
+jobs:
+  verify-and-anchor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out checkpoint history
+        uses: actions/checkout@v4
+      - name: Install OpenTimestamps client
+        run: python -m pip install --disable-pip-version-check opentimestamps-client
+      - name: Verify the database chain and timestamp its head
+        env:
+          SUPABASE_URL: https://bvlgbkbzrzwwmycwvlgg.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_tkMLehcLRjsRAZSrX5vMrA_RkvN5HCn
+          VERDICT_CHECKPOINT_HOOK_SECRET: ${{ secrets.VERDICT_CHECKPOINT_HOOK_SECRET }}
+        run: python tools/audit_checkpoint.py
+      - name: Publish checkpoint and proof
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add checkpoints/
+          if ! git diff --cached --quiet; then
+            git commit -m "Anchor Verdict audit checkpoint"
+            git push
+          fi
